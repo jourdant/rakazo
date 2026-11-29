@@ -105,7 +105,7 @@ export async function startTurnModel(
   const { pinnedComputerFailure, pinnedComputerModels } = parts.saved;
   const { bot, main, modelChoice, overrideCredential, settings } = parts.records;
   const runDeployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
-  const runtimeFallback = runtimeFallbackModel(deps.runtime);
+  const strictBotModel = !run.modelPinned && bot.allowBackupModels === false;
   const pinError =
     !pinnedComputerModels &&
     run.modelPinned &&
@@ -128,6 +128,7 @@ export async function startTurnModel(
       }
     : selectConfiguredModel({
         override: modelChoice,
+        allowBackupModels: !strictBotModel,
         overrideCredential,
         main,
         hostedProvider: (await modelCreditBillingEnabled(deps))
@@ -135,6 +136,7 @@ export async function startTurnModel(
           : undefined,
         defaults: { settings, deployment: runDeployment },
       });
+  const runtimeFallback = runtimeFallbackModel(deps.runtime);
   const selectedProvider = selected.provider ?? runtimeFallback?.provider;
   const selectedModelId = selected.id ?? runtimeFallback?.id;
   // A missing or refused connection of the user's own fails every scheduled run alike.
@@ -161,6 +163,10 @@ export async function startTurnModel(
     await failRunBeforeModel(pinnedComputerFailure, true);
     return;
   }
+  if ("unavailable" in selected && selected.unavailable) {
+    await failRunBeforeModel(PINNED_PROVIDER_NOT_CONNECTED, true);
+    return;
+  }
   if (pinError) {
     await failRunBeforeModel(pinError, pinError === PINNED_PROVIDER_NOT_CONNECTED);
     return;
@@ -181,9 +187,10 @@ export async function startTurnModel(
     { settings, deployment: runDeployment },
     scripted,
     registerRunSecrets,
-    (pinnedComputerModels?.main.connectionId ?? selected.connectionId)?.startsWith(
-      ORGANIZATION_MODEL_CONNECTION_PREFIX,
-    ),
+    strictBotModel ||
+      (pinnedComputerModels?.main.connectionId ?? selected.connectionId)?.startsWith(
+        ORGANIZATION_MODEL_CONNECTION_PREFIX,
+      ),
   );
   const started = await startRunModel(
     deps,

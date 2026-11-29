@@ -99,6 +99,7 @@ export function BotSettings({
     autoSpeak?: boolean;
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
+    allowBackupModels?: boolean;
     dailyCheckIns?: boolean;
     voiceId?: string | null;
     modelProvider?: string | null;
@@ -238,6 +239,7 @@ export function BotSettings({
         notifyOnFinish?: boolean;
         fleetManagement?: boolean;
         crossSpaceCommunication?: boolean;
+        allowBackupModels?: boolean;
         dailyCheckIns?: boolean;
         disabledBuiltinTools?: string[];
         baseDisabledBuiltinTools?: string[];
@@ -301,6 +303,7 @@ export function BotSettings({
       notifyOnFinish?: boolean;
       fleetManagement?: boolean;
       crossSpaceCommunication?: boolean;
+      allowBackupModels?: boolean;
       dailyCheckIns?: boolean;
       disabledBuiltinTools?: string[];
       baseDisabledBuiltinTools?: string[];
@@ -312,6 +315,10 @@ export function BotSettings({
       setError(null);
       if (patchOverrides?.crossSpaceCommunication !== undefined) {
         await onSave({ crossSpaceCommunication: patchOverrides.crossSpaceCommunication });
+        return;
+      }
+      if (patchOverrides?.allowBackupModels !== undefined) {
+        await onSave({ allowBackupModels: patchOverrides.allowBackupModels });
         return;
       }
       if (patchOverrides?.dailyCheckIns !== undefined) {
@@ -464,6 +471,7 @@ export function BotSettings({
     notifyOnFinish?: boolean;
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
+    allowBackupModels?: boolean;
     dailyCheckIns?: boolean;
     disabledBuiltinTools?: string[];
   }) {
@@ -671,6 +679,13 @@ export function BotSettings({
                 onThinkingLevelChange={(level) =>
                   setThinkingLevel(savedThinkingLevel(level as ThinkingLevel) ?? "")
                 }
+              />
+              <SwitchRow
+                id={`${ids}-allow-backup-models`}
+                label={<Trans>Allow backup models</Trans>}
+                checked={bot.allowBackupModels ?? true}
+                disabled={saving}
+                onChange={(allowBackupModels) => void enqueueSave({ allowBackupModels })}
               />
               <SwitchRow
                 id={`${ids}-notify-finish`}
